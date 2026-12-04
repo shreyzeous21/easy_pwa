@@ -5,7 +5,7 @@
 [![node](https://img.shields.io/node/v/easy-pwa-setup.svg)](package.json)
 [![CI](https://github.com/OWNER/easy-pwa-setup/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/easy-pwa-setup/actions/workflows/ci.yml)
 
-Add an installable, offline-ready PWA to any **Next.js** or **React** project with one command.
+Add an installable, offline-ready PWA to **Next.js (App Router)**, **Next.js (Pages Router)**, or **React (Vite)** with one command.
 
 It writes the manifest, icons, service worker and offline page into your project, then wires up registration for your framework — no config files, no runtime dependency, no lock-in. Generated files are plain code you own.
 
@@ -18,8 +18,6 @@ npx easy-pwa-setup init
 Making an app installable means getting a surprising number of details right: PNG icons at the right sizes, a maskable icon, a manifest with the right `start_url` and `scope`, a service worker with sane caching, an offline fallback, and registration that runs at the right time. `easy-pwa-setup` does all of that once, in the shape your framework expects.
 
 ## Install
-
-Works with Next.js (App Router and Pages Router), Vite, Create React App, and any React setup with an entry file.
 
 ```bash
 # in your project root
@@ -35,7 +33,98 @@ npx easy-pwa-setup init
 
 Then start your dev server. Open DevTools → **Application → Manifest** and you should see the app, its icons, and an install prompt on supported browsers.
 
+## Next.js App Router
+
+```bash
+npx easy-pwa-setup init
+```
+
+Detected automatically from `next` in `package.json` and `app/layout.tsx` (or `src/app/layout.tsx`).
+
+**Creates** `app/easy-pwa.tsx` — a client component that registers the service worker and renders the manifest tags.
+
+**Patches** your root layout:
+
+```tsx
+import EasyPWA from "./easy-pwa";
+import type { Metadata } from "next";
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        {children}
+        <EasyPWA />
+      </body>
+    </html>
+  );
+}
+```
+
+Nothing else to do — the install prompt is available as soon as the dev server is running.
+
+## Next.js Pages Router
+
+```bash
+npx easy-pwa-setup init
+```
+
+Detected automatically from `next` in `package.json` and a `pages/` or `src/pages/` directory.
+
+**Creates** `components/EasyPWA.tsx` (or `src/components/EasyPWA.tsx`) — the same client component, ready to render once.
+
+Pages Router can't be patched safely without guessing how your `_app` is shaped, so the CLI prints the exact change:
+
+```tsx
+import EasyPWA from "../components/EasyPWA";
+
+export default function App({ Component, pageProps }: AppProps) {
+  return (
+    <>
+      <EasyPWA />
+      <Component {...pageProps} />
+    </>
+  );
+}
+```
+
+## React (Vite)
+
+```bash
+npx easy-pwa-setup init
+```
+
+Detected automatically from `vite` in `package.json`.
+
+**Creates** `src/easy-pwa.ts` — a tiny module that registers the service worker on load.
+
+**Patches** your entry file:
+
+```tsx
+import "./easy-pwa";
+import React from "react";
+import ReactDOM from "react-dom/client";
+import App from "./App";
+import "./index.css";
+
+ReactDOM.createRoot(document.getElementById("root")!).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>,
+);
+```
+
+**Patches** `index.html` with the manifest and theme tags:
+
+```html
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="theme-color" content="#1f6f5c" />
+<link rel="apple-touch-icon" href="/icons/icon-192.png" />
+```
+
 ## What it generates
+
+Every project gets the same installable foundation:
 
 | File | Purpose |
 |---|---|
@@ -47,13 +136,13 @@ Then start your dev server. Open DevTools → **Application → Manifest** and y
 | `public/icons/icon-maskable-512.png` | Android adaptive icon |
 | `public/icons/icon-180.png` | Apple touch icon |
 
-On top of that it adds a small registration file and patches your app:
+Then one small integration file per setup:
 
-| Project | Generated | Patched |
+| Setup | Generated | Patched |
 |---|---|---|
-| Next.js App Router | `app/easy-pwa.tsx` (client component) | imports it and renders `<EasyPWA />` in `app/layout.tsx` |
-| Next.js Pages Router | `components/EasyPWA.tsx` | prints the one-line change for `pages/_app` |
-| Vite / CRA / React | `src/easy-pwa.ts` (or `.js`) | imports it in your entry and adds manifest tags to `index.html` |
+| Next.js App Router | `app/easy-pwa.tsx` | `app/layout.tsx` — import + `<EasyPWA />` |
+| Next.js Pages Router | `components/EasyPWA.tsx` | prints the `_app` snippet |
+| React (Vite) | `src/easy-pwa.ts` | `src/main.tsx` + `index.html` |
 
 Existing files are never overwritten unless you pass `--force`. Running it twice is safe.
 
@@ -67,7 +156,7 @@ npx easy-pwa-setup init [dir] [options]
   --theme-color <hex>        Theme color (default #1f6f5c)
   --background-color <hex>   Splash background (default #f6f5f1)
   --base-path <path>         Serve the app from a sub-path, e.g. /dashboard
-  --framework <name>         auto | next-app | next-pages | vite | cra | react
+  --framework <name>         auto | next-app | next-pages | vite
   -f, --force                Overwrite existing generated files
   --dry-run                  Show what would change without writing
   --no-patch                 Do not edit layout or entry files
@@ -91,23 +180,6 @@ npx easy-pwa-setup init --dry-run
 npx easy-pwa-setup init --base-path /dashboard
 ```
 
-## Next.js Pages Router
-
-Pages Router can't be patched safely without guessing how your `_app` is shaped, so the CLI prints the exact change:
-
-```tsx
-import EasyPWA from "../components/EasyPWA";
-
-export default function App({ Component, pageProps }: AppProps) {
-  return (
-    <>
-      <EasyPWA />
-      <Component {...pageProps} />
-    </>
-  );
-}
-```
-
 ## How the service worker behaves
 
 - **Pages** — network first; falls back to the cached copy, then `offline.html`.
@@ -126,7 +198,7 @@ The cache name is `easy-pwa-v1`. Bump it (or delete the cache in DevTools) after
 ## Requirements
 
 - Node.js **18.17+**
-- Next.js 13+ or React 17+ (any bundler)
+- Next.js 13+ or React 17+ with Vite
 
 ## Removing it
 
