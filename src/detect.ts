@@ -9,23 +9,8 @@ interface PackageJson {
   devDependencies?: Record<string, string>;
 }
 
-const NEXT_LAYOUTS = [
-  "app/layout.tsx",
-  "app/layout.jsx",
-  "app/layout.js",
-  "src/app/layout.tsx",
-  "src/app/layout.jsx",
-  "src/app/layout.js",
-];
-
-const PAGES_APP = [
-  "pages/_app.tsx",
-  "pages/_app.jsx",
-  "pages/_app.js",
-  "src/pages/_app.tsx",
-  "src/pages/_app.jsx",
-  "src/pages/_app.js",
-];
+const NEXT_LAYOUT_FILES = ["layout.tsx", "layout.jsx", "layout.js"];
+const PAGES_APP_FILES = ["_app.tsx", "_app.jsx", "_app.js"];
 
 const ENTRIES = [
   "src/main.tsx",
@@ -50,19 +35,27 @@ export function detectProject(cwd: string, override?: Framework | "auto"): Detec
 
   let pkg: PackageJson;
   try {
-    pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as PackageJson;
-  } catch {
-    throw new Error(`Could not parse ${pkgPath}. Fix the JSON and try again.`);
+    const raw = readFileSync(pkgPath, "utf8").replace(/^\uFEFF/, "");
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new Error("package.json must contain a JSON object.");
+    }
+    pkg = parsed as PackageJson;
+  } catch (error) {
+    const detail = error instanceof Error ? ` ${error.message}` : "";
+    throw new Error(`Could not parse ${pkgPath}.${detail} Fix the JSON and try again.`);
   }
 
-  const deps: Record<string, string> = { ...pkg.dependencies, ...pkg.devDependencies };
+  const deps: Record<string, string> = {
+    ...asDependencyMap(pkg.dependencies),
+    ...asDependencyMap(pkg.devDependencies),
+  };
 
-  const layoutFile = findFirstFile(root, NEXT_LAYOUTS);
-  const pagesAppFile = findFirstFile(root, PAGES_APP);
-  const pagesDir = findFirstDir(root, ["src/pages", "pages"]);
-  const appDir = layoutFile
-    ? path.dirname(layoutFile)
-    : findFirstDir(root, ["src/app", "app"]);
+  // Next.js resolves ./app before ./src/app and ./pages before ./src/pages.
+  const pagesDir = findFirstDir(root, ["pages", "src/pages"]);
+  const appDir = findFirstDir(root, ["app", "src/app"]);
+  const layoutFile = appDir ? findFirstFile(appDir, NEXT_LAYOUT_FILES) : undefined;
+  const pagesAppFile = pagesDir ? findFirstFile(pagesDir, PAGES_APP_FILES) : undefined;
   const entryFile = findFirstFile(root, ENTRIES);
   const indexHtml = findFirstFile(root, ["index.html", "public/index.html"]);
   const hasSrcDir = isDir(path.join(root, "src"));
@@ -85,7 +78,7 @@ export function detectProject(cwd: string, override?: Framework | "auto"): Detec
     framework = "unknown";
   }
 
-  const preferredFile = layoutFile ?? entryFile;
+  const preferredFile = layoutFile ?? pagesAppFile ?? entryFile;
   const language = detectLanguage(root, preferredFile);
 
   let componentDir: string;
@@ -93,24 +86,32 @@ export function detectProject(cwd: string, override?: Framework | "auto"): Detec
     case "next-app":
       componentDir = appDir ?? path.join(root, "app");
       break;
-    case "next-pages":
-      componentDir = pagesDir?.includes(`${path.sep}src${path.sep}`)
+    case "next-pages": {
+      const pagesInSrc =
+        pagesDir !== undefined &&
+        path.relative(root, pagesDir) === path.join("src", "pages");
+      componentDir = pagesInSrc
         ? path.join(root, "src", "components")
         : path.join(root, "components");
       break;
+    }
     default:
       componentDir = hasSrcDir ? path.join(root, "src") : root;
       break;
   }
 
+  const packageName = typeof pkg.name === "string" ? pkg.name.trim() : "";
+  const description = typeof pkg.description === "string" ? pkg.description.trim() : "";
+
   return {
     root,
     framework,
     language,
-    packageName: pkg.name?.trim() || "app",
-    description: pkg.description?.trim() || undefined,
+    packageName: packageName || "app",
+    description: description || undefined,
     publicDir,
     hasSrcDir,
+    pagesDir,
     layoutFile,
     pagesAppFile,
     entryFile,
@@ -126,6 +127,16 @@ function detectLanguage(root: string, preferredFile?: string): Language {
     if (ext === ".js" || ext === ".jsx" || ext === ".mjs" || ext === ".cjs") return "js";
   }
   return isFile(path.join(root, "tsconfig.json")) ? "ts" : "js";
+}
+
+function asDependencyMap(value: unknown): Record<string, string> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const result: Record<string, string> = {};
+  for (const [name, version] of Object.entries(value)) {
+    if (name === "__proto__" || name === "constructor" || name === "prototype") continue;
+    if (typeof version === "string") result[name] = version;
+  }
+  return result;
 }
 
 function findFirstFile(root: string, candidates: string[]): string | undefined {

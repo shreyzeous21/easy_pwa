@@ -9,7 +9,7 @@ const pkg = JSON.parse(
   readFileSync(new URL("../package.json", import.meta.url), "utf8"),
 ) as { version: string };
 
-const isTty = Boolean(process.stdout.isTTY) && !process.env.NO_COLOR;
+const isTty = Boolean(process.stdout.isTTY) && process.env.NO_COLOR === undefined;
 const paint = (code: string, text: string): string => (isTty ? `\x1b[${code}m${text}\x1b[0m` : text);
 const bold = (text: string): string => paint("1", text);
 const dim = (text: string): string => paint("2", text);

@@ -5,19 +5,16 @@ was checked and is available on npm at the time of writing.
 
 ## 1. Before the first publish
 
-Fill in the repository details (optional, but recommended — npm uses them for
-the package page and provenance):
+The `repository`, `homepage`, and `bugs` fields point at
+`https://github.com/shreyzeous21/easy_pwa`. If you publish from a fork or move
+the repo, update them so npm and provenance links stay correct:
 
 ```bash
-npm pkg set author="Your Name <you@example.com>"
-npm pkg set homepage="https://github.com/YOUR_NAME/easy-pwa-setup#readme"
 npm pkg set repository.type=git
-npm pkg set repository.url="git+https://github.com/YOUR_NAME/easy-pwa-setup.git"
-npm pkg set bugs.url="https://github.com/YOUR_NAME/easy-pwa-setup/issues"
+npm pkg set repository.url="git+https://github.com/YOUR_NAME/YOUR_REPO.git"
+npm pkg set homepage="https://github.com/YOUR_NAME/YOUR_REPO#readme"
+npm pkg set bugs.url="https://github.com/YOUR_NAME/YOUR_REPO/issues"
 ```
-
-If you use a different GitHub handle in `CHANGELOG.md`, replace `OWNER` there
-too.
 
 ## 2. Verify the package
 
@@ -37,8 +34,8 @@ npm pack
 tar -tzf easy-pwa-setup-1.0.0.tgz
 ```
 
-The tarball contains only `dist/`, `assets/`, `README.md`, `CHANGELOG.md`,
-`LICENSE`, and `package.json`.
+The tarball contains `dist/`, `src/`, `assets/`, `README.md`, `CHANGELOG.md`,
+`LICENSE`, and `package.json`. Shipping `src/` keeps the source maps usable.
 
 ## 3. Publish
 
@@ -76,6 +73,8 @@ git push --follow-tags
 `.github/workflows/ci.yml` runs the test suite on every push and pull request.
 
 `.github/workflows/publish.yml` publishes when you create a GitHub release.
+It uses `NPM_TOKEN` and requests `--provenance`, which requires a **public**
+repository, a matching `repository` field, and `id-token: write` (all set).
 To enable it:
 
 1. Create an npm **Automation** token at
@@ -84,10 +83,12 @@ To enable it:
 3. Publish the first version manually (above), then create a GitHub release for
    the next version to publish from CI.
 
-For even better supply-chain guarantees, configure
+If the repository is private, remove `--provenance` from the publish step;
+provenance only works for public source repositories. For even better
+supply-chain guarantees, configure
 [trusted publishing](https://docs.npmjs.com/trusted-publishers) on npmjs.com
-for this repository and switch the workflow to plain `npm publish` with
-`id-token: write` — no `NPM_TOKEN` secret needed.
+for this repository and drop the `NODE_AUTH_TOKEN` env — the `id-token: write`
+permission is already in place.
 
 ## If the name is taken
 

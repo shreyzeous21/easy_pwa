@@ -5,8 +5,8 @@ Thanks for taking the time to improve `easy-pwa-setup`.
 ## Setup
 
 ```bash
-git clone <repo-url>
-cd easy-pwa-setup
+git clone https://github.com/shreyzeous21/easy_pwa.git
+cd easy_pwa
 npm install
 ```
 
@@ -41,7 +41,8 @@ npm run icons       # regenerate PNG icons (needs Python + Pillow)
 
 Tests create temporary projects in the OS temp directory, run `init()` against
 them, and clean up. They run against `dist/`, so `npm test` always builds
-first.
+first. One test also spawns the built CLI to cover argument parsing and exit
+codes.
 
 ## Adding a framework
 
@@ -57,6 +58,8 @@ first.
 - Generated files should stay plain, readable, and editable — no magic.
 - Patches must be idempotent: running the CLI twice is safe.
 - Run `npm run typecheck && npm test` before opening a PR.
+- Run `npm pack --dry-run` if you change `package.json`, `src/templates.ts`, or
+  the `files` list.
 
 ## Releasing
 

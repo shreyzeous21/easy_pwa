@@ -32,6 +32,7 @@
   },
   "files": [
     "dist",
+    "src",
     "assets",
     "README.md",
     "CHANGELOG.md",
@@ -39,6 +40,14 @@
   ],
   "engines": {
     "node": ">=18.17"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shreyzeous21/easy_pwa.git"
+  },
+  "homepage": "https://github.com/shreyzeous21/easy_pwa#readme",
+  "bugs": {
+    "url": "https://github.com/shreyzeous21/easy_pwa/issues"
   },
   "publishConfig": {
     "access": "public"

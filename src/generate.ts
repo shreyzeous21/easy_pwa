@@ -6,6 +6,7 @@ import { importPath, patchEntry, patchHtmlShell, patchNextLayout } from "./patch
 import type { PatchOutcome } from "./patch.js";
 import {
   offlinePage,
+  pagesPwaComponent,
   pwaComponent,
   registrationModule,
   serviceWorker,
@@ -24,11 +25,19 @@ export function init(options: InitOptions = {}): InitResult {
 
   const detection = detectProject(root, options.framework);
   const basePath = normalizeBasePath(options.basePath);
-  const themeColor = options.themeColor?.trim() || "#1f6f5c";
-  const backgroundColor = options.backgroundColor?.trim() || "#f6f5f1";
-  const appName = options.name?.trim() || humanize(detection.packageName);
-  const shortName = options.shortName?.trim() || shortNameFor(appName);
-  const description = detection.description || `${appName} — an installable web app.`;
+  const themeColor = normalizeColor(options.themeColor, "#1f6f5c", "--theme-color");
+  const backgroundColor = normalizeColor(
+    options.backgroundColor,
+    "#f6f5f1",
+    "--background-color",
+  );
+  const appName =
+    cleanText(options.name?.trim() || humanize(detection.packageName)) || "My App";
+  const shortName =
+    cleanText(options.shortName?.trim() || shortNameFor(appName)) || shortNameFor(appName);
+  const description = cleanText(
+    detection.description || `${appName} — an installable web app.`,
+  );
 
   const actions: Action[] = [];
   const manualSteps: string[] = [];
@@ -47,6 +56,16 @@ export function init(options: InitOptions = {}): InitResult {
       report("skip", absolute, "already exists (use --force to overwrite)");
       return;
     }
+    if (existed) {
+      try {
+        if (readFileSync(absolute, "utf8") === content) {
+          report("skip", absolute, "already up to date");
+          return;
+        }
+      } catch {
+        // Unreadable existing file: fall through and overwrite (when allowed).
+      }
+    }
     if (!dryRun) {
       mkdirSync(path.dirname(absolute), { recursive: true });
       writeFileSync(absolute, content);
@@ -59,6 +78,17 @@ export function init(options: InitOptions = {}): InitResult {
     if (existed && !force) {
       report("skip", absolute, "already exists (use --force to overwrite)");
       return;
+    }
+    const source = readFileSync(path.join(assetsDir, name));
+    if (existed) {
+      try {
+        if (readFileSync(absolute).equals(source)) {
+          report("skip", absolute, "already up to date");
+          return;
+        }
+      } catch {
+        // Unreadable existing file: fall through and overwrite (when allowed).
+      }
     }
     if (!dryRun) {
       mkdirSync(path.dirname(absolute), { recursive: true });
@@ -173,17 +203,18 @@ export function init(options: InitOptions = {}): InitResult {
         detection.componentDir,
         `EasyPWA.${detection.language === "ts" ? "tsx" : "jsx"}`,
       );
-      emitText(componentPath, pwaComponent(basePath, themeColor));
+      emitText(componentPath, pagesPwaComponent(basePath, themeColor));
 
+      const pagesDir = detection.pagesDir ?? path.join(root, "pages");
       const appFile =
         detection.pagesAppFile ??
-        path.join(root, "pages", `_app.${detection.language === "ts" ? "tsx" : "jsx"}`);
+        path.join(pagesDir, `_app.${detection.language === "ts" ? "tsx" : "jsx"}`);
       const specifier = moduleSpecifier(appFile, componentPath);
       manualSteps.push(
         `In ${relative(appFile)}: import EasyPWA from "${specifier}" and render <EasyPWA /> once, above <Component />.`,
       );
       manualSteps.push(
-        "If that file does not exist yet, add it in pages/_app and wrap your app component.",
+        `If ${relative(appFile)} does not exist yet, create it and wrap your app component.`,
       );
       break;
     }
@@ -247,16 +278,50 @@ export function init(options: InitOptions = {}): InitResult {
     actions,
     manualSteps: dedupe(manualSteps),
     warnings: dedupe(warnings),
-    options: { force, dryRun, patch, appName, basePath, themeColor },
+    options: {
+      force,
+      dryRun,
+      patch,
+      appName,
+      shortName,
+      basePath,
+      themeColor,
+      backgroundColor,
+    },
   };
 }
+
+const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+const UNSAFE_BASE_PATH = /[\x00-\x20"'`\\<>#?\x7f]/;
 
 function normalizeBasePath(value?: string): string {
   if (!value) return "";
   let base = value.trim();
   if (!base || base === "/") return "";
   if (!base.startsWith("/")) base = `/${base}`;
-  return base.replace(/\/+$/, "");
+  base = base.replace(/\/{2,}/g, "/").replace(/\/+$/, "");
+  if (UNSAFE_BASE_PATH.test(base)) {
+    throw new Error(
+      `Invalid base path ${JSON.stringify(value)}. Use a URL path such as "/dashboard" with no spaces, quotes, or query strings.`,
+    );
+  }
+  if (base.split("/").some((segment) => segment === "." || segment === "..")) {
+    throw new Error(
+      `Invalid base path ${JSON.stringify(value)}. Base paths cannot contain "." or ".." segments.`,
+    );
+  }
+  return base;
+}
+
+function normalizeColor(value: string | undefined, fallback: string, flag: string): string {
+  const color = value?.trim();
+  if (!color) return fallback;
+  if (!HEX_COLOR.test(color)) {
+    throw new Error(
+      `${flag} must be a hex color such as "#1f6f5c". Received ${JSON.stringify(color)}.`,
+    );
+  }
+  return color;
 }
 
 function humanize(packageName: string): string {
@@ -270,6 +335,14 @@ function shortNameFor(appName: string): string {
   if (appName.length <= 12) return appName;
   const [firstWord] = appName.split(/\s+/);
   return (firstWord ?? appName).slice(0, 12);
+}
+
+/** Strips control characters so names cannot inject terminal escapes or HTML. */
+function cleanText(value: string): string {
+  return value
+    .replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function moduleSpecifier(fromFile: string, modulePath: string): string {

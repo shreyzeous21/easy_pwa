@@ -3,7 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/easy-pwa-setup.svg)](https://www.npmjs.com/package/easy-pwa-setup)
 [![license](https://img.shields.io/npm/l/easy-pwa-setup.svg)](LICENSE)
 [![node](https://img.shields.io/node/v/easy-pwa-setup.svg)](package.json)
-[![CI](https://github.com/OWNER/easy-pwa-setup/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/easy-pwa-setup/actions/workflows/ci.yml)
+[![CI](https://github.com/shreyzeous21/easy_pwa/actions/workflows/ci.yml/badge.svg)](https://github.com/shreyzeous21/easy_pwa/actions/workflows/ci.yml)
 
 Add an installable, offline-ready PWA to **Next.js (App Router)**, **Next.js (Pages Router)**, or **React (Vite)** with one command.
 
@@ -32,6 +32,9 @@ npx easy-pwa-setup init
 ```
 
 Then start your dev server. Open DevTools → **Application → Manifest** and you should see the app, its icons, and an install prompt on supported browsers.
+
+In a monorepo, run the command inside the app package or point it at one:
+`npx easy-pwa-setup init apps/web`. The tool reads the nearest `package.json`; it does not crawl workspace roots.
 
 ## Next.js App Router
 
@@ -71,7 +74,7 @@ npx easy-pwa-setup init
 
 Detected automatically from `next` in `package.json` and a `pages/` or `src/pages/` directory.
 
-**Creates** `components/EasyPWA.tsx` (or `src/components/EasyPWA.tsx`) — the same client component, ready to render once.
+**Creates** `components/EasyPWA.tsx` (or `src/components/EasyPWA.tsx`) — the same client component, ready to render once. It uses `next/head`, so the manifest tags are emitted in `<head>`.
 
 Pages Router can't be patched safely without guessing how your `_app` is shaped, so the CLI prints the exact change:
 
@@ -119,7 +122,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
 ```html
 <link rel="manifest" href="/manifest.webmanifest" />
 <meta name="theme-color" content="#1f6f5c" />
-<link rel="apple-touch-icon" href="/icons/icon-192.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png" />
 ```
 
 ## What it generates
@@ -180,14 +183,21 @@ npx easy-pwa-setup init --dry-run
 npx easy-pwa-setup init --base-path /dashboard
 ```
 
+`--base-path` assumes the generated files in `public/` are reachable under that
+path — configure Next.js `basePath`, Vite `base`, or your reverse proxy to match.
+
 ## How the service worker behaves
 
 - **Pages** — network first; falls back to the cached copy, then `offline.html`.
-- **Static assets** — cache first, then runtime-cached.
-- **APIs (`/api/*`) and framework data** — never intercepted, so they always hit the network.
+- **Static assets** — cache first, refreshed in the background so unhashed files do not go stale.
+- **APIs (`/api/*`) and framework data (`/_next/data`, RSC payloads, image optimizer)** — never intercepted, so they always hit the network.
+- **Other GET requests** — JSON, GraphQL, tRPC, and similar endpoints are left to the browser.
+- **Private responses** — anything sent with `Cache-Control: no-store` or `private`, or `Vary: *`, is never stored.
 - **Navigation while offline** — your last visited pages and the offline page keep working.
 
-The cache name is `easy-pwa-v1`. Bump it (or delete the cache in DevTools) after changing the strategy.
+The cache name is `easy-pwa-v1`, prefixed with the base path when one is used
+(`easy-pwa-dashboard-v1`). Bump it (or delete the cache in DevTools) after
+changing the strategy.
 
 ## Installability checklist
 
@@ -212,6 +222,8 @@ import { init, detectProject } from "easy-pwa-setup";
 const result = init({ cwd: process.cwd(), name: "My App" });
 console.log(result.actions, result.manualSteps);
 ```
+
+The package is ESM-only; use `import`, not `require`.
 
 ## Development
 

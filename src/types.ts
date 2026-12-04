@@ -12,6 +12,8 @@ export interface Detection {
   /** Absolute path to the public directory. */
   publicDir: string;
   hasSrcDir: boolean;
+  /** Next.js Pages Router directory, when found. */
+  pagesDir?: string;
   /** Next.js App Router root layout, when found. */
   layoutFile?: string;
   /** Next.js Pages Router `_app` file, when found. */
@@ -64,7 +66,9 @@ export interface InitResult {
   warnings: string[];
   options: Required<Pick<InitOptions, "force" | "dryRun" | "patch">> & {
     appName: string;
+    shortName: string;
     basePath: string;
     themeColor: string;
+    backgroundColor: string;
   };
 }
