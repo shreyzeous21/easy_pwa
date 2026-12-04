@@ -1,0 +1,58 @@
+{
+  "name": "easy-pwa-setup",
+  "version": "1.0.0",
+  "description": "Add an installable, offline-ready PWA to any Next.js or React project with one command.",
+  "keywords": [
+    "pwa",
+    "progressive-web-app",
+    "nextjs",
+    "react",
+    "vite",
+    "service-worker",
+    "manifest",
+    "offline",
+    "cli"
+  ],
+  "license": "MIT",
+  "author": "easy-pwa-setup contributors",
+  "type": "module",
+  "sideEffects": false,
+  "bin": {
+    "easy-pwa-setup": "dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "assets",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.17"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test",
+    "icons": "python3 scripts/generate-icons.py",
+    "prepack": "npm run build",
+    "prepublishOnly": "npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}
