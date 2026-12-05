@@ -15,9 +15,9 @@ npx easy-pwa-setup init
 
 ## Demo
 
-<video src="https://jklap8bkx8.ufs.sh/f/EUhzXFIhAC4DKyT9qg2yCiP61ZJ730SaHeorcwmsB2gGWtqh" controls playsinline muted loop width="100%">
-  <a href="https://jklap8bkx8.ufs.sh/f/EUhzXFIhAC4DKyT9qg2yCiP61ZJ730SaHeorcwmsB2gGWtqh">Watch the demo video</a>
-</video>
+![easy-pwa-setup demo](assets/demo.gif)
+
+[Watch the full-quality video (MP4)](assets/demo.mp4)
 
 ## Why
 
