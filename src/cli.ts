@@ -41,6 +41,7 @@ ${bold("Options")}
   --theme-color <hex>        Theme color (default #1f6f5c)
   --background-color <hex>   Splash background (default #f6f5f1)
   --base-path <path>         Serve the app from a sub-path, e.g. /dashboard
+  --sw-version <version>     Service worker cache version (default v1)
   --framework <name>         ${FRAMEWORKS.join(" | ")}
   -f, --force                Overwrite existing generated files
   --dry-run                  Show what would change without writing
@@ -71,6 +72,7 @@ function main(): void {
       "theme-color": { type: "string" },
       "background-color": { type: "string" },
       "base-path": { type: "string" },
+      "sw-version": { type: "string" },
       framework: { type: "string" },
     },
   });
@@ -106,6 +108,7 @@ function main(): void {
     themeColor: values["theme-color"],
     backgroundColor: values["background-color"],
     basePath: values["base-path"],
+    swVersion: values["sw-version"],
     force: values.force,
     dryRun: values["dry-run"],
     patch: !values["no-patch"],

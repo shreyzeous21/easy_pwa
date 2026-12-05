@@ -39,6 +39,8 @@ export interface InitOptions {
   backgroundColor?: string;
   /** Sub-path the app is served from, e.g. `/dashboard`. */
   basePath?: string;
+  /** Service worker cache version (bump on deploy-sensitive SW changes). */
+  swVersion?: string;
   /** Overwrite files that already exist. */
   force?: boolean;
   /** Report what would happen without touching disk. */

@@ -201,9 +201,15 @@ path — configure Next.js `basePath`, Vite `base`, or your reverse proxy to mat
 - **Private responses** — anything sent with `Cache-Control: no-store` or `private`, or `Vary: *`, is never stored.
 - **Navigation while offline** — your last visited pages and the offline page keep working.
 
-The cache name is `easy-pwa-v1`, prefixed with the base path when one is used
-(`easy-pwa-dashboard-v1`). Bump it (or delete the cache in DevTools) after
-changing the strategy.
+The cache name is `easy-pwa-<version>` (default `easy-pwa-v1`), prefixed with the base path when one is used (`easy-pwa-dashboard-v1`). On activate, the SW clears old `easy-pwa-*` caches for the same scope.
+
+### Update flow (important for Next.js deploys)
+
+The generated SW uses `skipWaiting()` on install and `clients.claim()` on activate, so updates take effect quickly. Because navigations are network-first, normal online deploys usually pick up fresh HTML. However, the cache version is **not automatically tied to your app build** — if a user gets an offline/flaky fallback to an older cached page after a deploy, that page can reference stale `_next/static` chunks.
+
+For deploy-safe behavior:
+- Bump the SW cache version when you ship caching changes: `npx easy-pwa-setup init --sw-version v2` (or edit `VERSION` in `public/sw.js`).
+- If you want more control, replace `skipWaiting()` with a “New version available — refresh” prompt in your app and reload after the user confirms.
 
 ## Installability checklist
 

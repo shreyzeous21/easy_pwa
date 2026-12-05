@@ -160,7 +160,8 @@ export function init(options: InitOptions = {}): InitResult {
     path.join(detection.publicDir, "manifest.webmanifest"),
     `${JSON.stringify(manifest, null, 2)}\n`,
   );
-  emitText(path.join(detection.publicDir, "sw.js"), serviceWorker(basePath));
+  const swVersion = options.swVersion?.trim() || "v1";
+  emitText(path.join(detection.publicDir, "sw.js"), serviceWorker(basePath, swVersion));
   emitText(
     path.join(detection.publicDir, "offline.html"),
     offlinePage(appName, basePath, themeColor),
