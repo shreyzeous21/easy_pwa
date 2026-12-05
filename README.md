@@ -13,6 +13,12 @@ It writes the manifest, icons, service worker and offline page into your project
 npx easy-pwa-setup init
 ```
 
+## Demo
+
+<video src="assets/demo.mp4" controls playsinline muted loop width="100%">
+  <a href="assets/demo.mp4">Watch the demo video</a>
+</video>
+
 ## Why
 
 Making an app installable means getting a surprising number of details right: PNG icons at the right sizes, a maskable icon, a manifest with the right `start_url` and `scope`, a service worker with sane caching, an offline fallback, and registration that runs at the right time. `easy-pwa-setup` does all of that once, in the shape your framework expects.
